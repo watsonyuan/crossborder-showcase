@@ -1,0 +1,810 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>商品管理后台 | Cross-Border Admin</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            background: #f5f5f5;
+            padding: 20px;
+        }
+
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+        }
+
+        header {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 30px;
+            border-radius: 12px;
+            margin-bottom: 30px;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.1);
+        }
+
+        header h1 {
+            font-size: 28px;
+            margin-bottom: 10px;
+        }
+
+        header p {
+            opacity: 0.9;
+        }
+
+        .toolbar {
+            background: white;
+            padding: 20px;
+            border-radius: 12px;
+            margin-bottom: 20px;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.08);
+            display: flex;
+            gap: 15px;
+            flex-wrap: wrap;
+            align-items: center;
+        }
+
+        .btn {
+            padding: 12px 24px;
+            border: none;
+            border-radius: 8px;
+            font-size: 14px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s;
+        }
+
+        .btn-primary {
+            background: #667eea;
+            color: white;
+        }
+
+        .btn-primary:hover {
+            background: #5568d3;
+            transform: translateY(-2px);
+        }
+
+        .btn-success {
+            background: #10b981;
+            color: white;
+        }
+
+        .btn-success:hover {
+            background: #059669;
+        }
+
+        .btn-danger {
+            background: #ef4444;
+            color: white;
+        }
+
+        .btn-danger:hover {
+            background: #dc2626;
+        }
+
+        .btn-secondary {
+            background: #6b7280;
+            color: white;
+        }
+
+        .btn-secondary:hover {
+            background: #4b5563;
+        }
+
+        .product-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(350px, 1fr));
+            gap: 20px;
+            margin-bottom: 30px;
+        }
+
+        .product-card {
+            background: white;
+            border-radius: 12px;
+            padding: 25px;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.08);
+            transition: all 0.3s;
+            position: relative;
+        }
+
+        .product-card:hover {
+            transform: translateY(-4px);
+            box-shadow: 0 8px 25px rgba(0,0,0,0.15);
+        }
+
+        .product-card.disabled {
+            opacity: 0.6;
+            background: #f9fafb;
+        }
+
+        .product-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 15px;
+        }
+
+        .product-emoji {
+            font-size: 48px;
+            margin-bottom: 15px;
+        }
+
+        .product-image {
+            width: 100%;
+            height: 200px;
+            background: #f3f4f6;
+            border-radius: 8px;
+            margin-bottom: 15px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            overflow: hidden;
+        }
+
+        .product-image img {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+        }
+
+        .product-image-placeholder {
+            color: #9ca3af;
+            font-size: 14px;
+        }
+
+        .product-name {
+            font-size: 20px;
+            font-weight: 600;
+            color: #1f2937;
+            margin-bottom: 10px;
+        }
+
+        .product-desc {
+            color: #6b7280;
+            font-size: 14px;
+            margin-bottom: 15px;
+            line-height: 1.6;
+        }
+
+        .product-meta {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 15px;
+        }
+
+        .product-tag {
+            padding: 5px 12px;
+            border-radius: 20px;
+            font-size: 12px;
+            color: white;
+        }
+
+        .product-price {
+            font-size: 18px;
+            font-weight: bold;
+            color: #667eea;
+        }
+
+        .product-actions {
+            display: flex;
+            gap: 10px;
+            flex-wrap: wrap;
+        }
+
+        .product-actions .btn {
+            flex: 1;
+            min-width: 80px;
+            padding: 8px 12px;
+            font-size: 13px;
+        }
+
+        .modal {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: rgba(0,0,0,0.5);
+            z-index: 1000;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .modal.active {
+            display: flex;
+        }
+
+        .modal-content {
+            background: white;
+            border-radius: 12px;
+            padding: 30px;
+            max-width: 600px;
+            width: 90%;
+            max-height: 90vh;
+            overflow-y: auto;
+        }
+
+        .modal-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 25px;
+        }
+
+        .modal-header h2 {
+            font-size: 24px;
+            color: #1f2937;
+        }
+
+        .close-btn {
+            background: none;
+            border: none;
+            font-size: 28px;
+            cursor: pointer;
+            color: #6b7280;
+        }
+
+        .close-btn:hover {
+            color: #1f2937;
+        }
+
+        .form-group {
+            margin-bottom: 20px;
+        }
+
+        .form-group label {
+            display: block;
+            font-weight: 600;
+            color: #374151;
+            margin-bottom: 8px;
+        }
+
+        .form-group input,
+        .form-group textarea,
+        .form-group select {
+            width: 100%;
+            padding: 12px 15px;
+            border: 1px solid #d1d5db;
+            border-radius: 8px;
+            font-size: 15px;
+            transition: border-color 0.3s;
+        }
+
+        .form-group input:focus,
+        .form-group textarea:focus,
+        .form-group select:focus {
+            outline: none;
+            border-color: #667eea;
+        }
+
+        .form-group textarea {
+            resize: vertical;
+            min-height: 100px;
+        }
+
+        .form-row {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 15px;
+        }
+
+        .image-upload {
+            border: 2px dashed #d1d5db;
+            border-radius: 8px;
+            padding: 30px;
+            text-align: center;
+            cursor: pointer;
+            transition: all 0.3s;
+        }
+
+        .image-upload:hover {
+            border-color: #667eea;
+            background: #f9fafb;
+        }
+
+        .image-upload.has-image {
+            border-style: solid;
+            padding: 10px;
+        }
+
+        .image-upload img {
+            max-width: 100%;
+            max-height: 200px;
+            border-radius: 8px;
+        }
+
+        .image-upload-text {
+            color: #6b7280;
+            margin-top: 10px;
+        }
+
+        .status-badge {
+            position: absolute;
+            top: 15px;
+            right: 15px;
+            padding: 5px 12px;
+            border-radius: 20px;
+            font-size: 12px;
+            font-weight: 600;
+        }
+
+        .status-badge.enabled {
+            background: #d1fae5;
+            color: #065f46;
+        }
+
+        .status-badge.disabled {
+            background: #fee2e2;
+            color: #991b1b;
+        }
+
+        .help-text {
+            font-size: 13px;
+            color: #6b7280;
+            margin-top: 5px;
+        }
+
+        .notification {
+            position: fixed;
+            top: 20px;
+            right: 20px;
+            padding: 15px 25px;
+            border-radius: 8px;
+            color: white;
+            font-weight: 600;
+            z-index: 2000;
+            animation: slideIn 0.3s ease;
+        }
+
+        .notification.success {
+            background: #10b981;
+        }
+
+        .notification.error {
+            background: #ef4444;
+        }
+
+        .notification.info {
+            background: #667eea;
+        }
+
+        @keyframes slideIn {
+            from {
+                transform: translateX(400px);
+                opacity: 0;
+            }
+            to {
+                transform: translateX(0);
+                opacity: 1;
+            }
+        }
+
+        .loading {
+            text-align: center;
+            padding: 40px;
+            color: #6b7280;
+        }
+
+        .spinner {
+            border: 3px solid #f3f4f6;
+            border-top: 3px solid #667eea;
+            border-radius: 50%;
+            width: 40px;
+            height: 40px;
+            animation: spin 1s linear infinite;
+            margin: 0 auto 15px;
+        }
+
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <header>
+            <h1>🛍️ 商品管理后台</h1>
+            <p>管理跨境商品展示信息 | 最后保存：<span id="lastSaved">从未</span></p>
+        </header>
+
+        <div class="toolbar">
+            <button class="btn btn-primary" onclick="openAddModal()">+ 添加商品</button>
+            <button class="btn btn-success" onclick="saveChanges()">💾 保存更改</button>
+            <button class="btn btn-secondary" onclick="previewSite()">👁️ 预览网站</button>
+            <button class="btn btn-secondary" onclick="exportData()">📤 导出数据</button>
+            <button class="btn btn-danger" onclick="resetData()">🔄 重置数据</button>
+        </div>
+
+        <div id="productGrid" class="product-grid">
+            <div class="loading">
+                <div class="spinner"></div>
+                <p>加载商品数据中...</p>
+            </div>
+        </div>
+    </div>
+
+    <!-- 编辑/添加商品弹窗 -->
+    <div id="productModal" class="modal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h2 id="modalTitle">编辑商品</h2>
+                <button class="close-btn" onclick="closeModal()">&times;</button>
+            </div>
+            <form id="productForm">
+                <input type="hidden" id="productId">
+                
+                <div class="form-group">
+                    <label>商品名称 *</label>
+                    <input type="text" id="productName" required placeholder="如：智能穿戴设备">
+                </div>
+
+                <div class="form-group">
+                    <label>商品描述 *</label>
+                    <textarea id="productDesc" required placeholder="商品特点、优势等"></textarea>
+                </div>
+
+                <div class="form-row">
+                    <div class="form-group">
+                        <label>价格 *</label>
+                        <input type="text" id="productPrice" required placeholder="如：¥299 起">
+                    </div>
+                    <div class="form-group">
+                        <label>标签 *</label>
+                        <input type="text" id="productTag" required placeholder="如：爆款、新品、热销">
+                    </div>
+                </div>
+
+                <div class="form-row">
+                    <div class="form-group">
+                        <label>标签颜色</label>
+                        <input type="color" id="productTagColor" value="#10b981">
+                    </div>
+                    <div class="form-group">
+                        <label>Emoji 图标</label>
+                        <input type="text" id="productEmoji" placeholder="如：📱" value="📱">
+                    </div>
+                </div>
+
+                <div class="form-group">
+                    <label>商品图片</label>
+                    <div class="image-upload" id="imageUpload" onclick="document.getElementById('imageFile').click()">
+                        <div id="imagePreview">
+                            <div class="image-upload-placeholder">
+                                📷 点击上传图片<br>
+                                <span class="help-text">支持 JPG、PNG 格式，建议使用免费图床</span>
+                            </div>
+                        </div>
+                        <input type="file" id="imageFile" accept="image/*" style="display:none" onchange="handleImageUpload(event)">
+                    </div>
+                    <input type="hidden" id="productImage">
+                    <p class="help-text">💡 推荐使用 <a href="https://sm.ms/" target="_blank">SM.MS</a> 或 <a href="https://imgbb.com/" target="_blank">ImgBB</a> 免费图床</p>
+                </div>
+
+                <div class="form-group">
+                    <label>
+                        <input type="checkbox" id="productEnabled" checked>
+                        启用此商品
+                    </label>
+                </div>
+
+                <div style="display: flex; gap: 10px; margin-top: 25px;">
+                    <button type="submit" class="btn btn-primary" style="flex: 1">保存</button>
+                    <button type="button" class="btn btn-secondary" onclick="closeModal()">取消</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <script>
+        let products = [];
+        let editingId = null;
+
+        // 初始化
+        async function init() {
+            await loadProducts();
+            renderProducts();
+            updateLastSaved();
+        }
+
+        // 加载商品数据
+        async function loadProducts() {
+            try {
+                const response = await fetch('products.json?t=' + Date.now());
+                const data = await response.json();
+                products = data.products || [];
+            } catch (error) {
+                console.error('加载失败:', error);
+                showNotification('加载商品数据失败，使用默认数据', 'error');
+                products = [];
+            }
+        }
+
+        // 渲染商品列表
+        function renderProducts() {
+            const grid = document.getElementById('productGrid');
+            
+            if (products.length === 0) {
+                grid.innerHTML = `
+                    <div class="loading">
+                        <p>暂无商品，点击"添加商品"开始</p>
+                    </div>
+                `;
+                return;
+            }
+
+            grid.innerHTML = products.map(product => `
+                <div class="product-card ${product.enabled ? '' : 'disabled'}">
+                    <span class="status-badge ${product.enabled ? 'enabled' : 'disabled'}">
+                        ${product.enabled ? '✅ 启用' : '❌ 禁用'}
+                    </span>
+                    
+                    <div class="product-emoji">${product.emoji || '📦'}</div>
+                    
+                    <div class="product-image">
+                        ${product.image 
+                            ? `<img src="${product.image}" alt="${product.name}">`
+                            : `<div class="product-image-placeholder">📷 暂无图片</div>`
+                        }
+                    </div>
+                    
+                    <div class="product-name">${product.name}</div>
+                    <div class="product-desc">${product.description}</div>
+                    
+                    <div class="product-meta">
+                        <span class="product-tag" style="background: ${product.tagColor}">${product.tag}</span>
+                        <span class="product-price">${product.price}</span>
+                    </div>
+                    
+                    <div class="product-actions">
+                        <button class="btn btn-primary" onclick="editProduct(${product.id})">编辑</button>
+                        <button class="btn btn-secondary" onclick="toggleStatus(${product.id})">
+                            ${product.enabled ? '禁用' : '启用'}
+                        </button>
+                        <button class="btn btn-danger" onclick="deleteProduct(${product.id})">删除</button>
+                    </div>
+                </div>
+            `).join('');
+        }
+
+        // 打开添加弹窗
+        function openAddModal() {
+            editingId = null;
+            document.getElementById('modalTitle').textContent = '添加商品';
+            document.getElementById('productForm').reset();
+            document.getElementById('productId').value = '';
+            document.getElementById('productTagColor').value = '#10b981';
+            document.getElementById('productEnabled').checked = true;
+            document.getElementById('imagePreview').innerHTML = `
+                <div class="image-upload-placeholder">
+                    📷 点击上传图片<br>
+                    <span class="help-text">支持 JPG、PNG 格式</span>
+                </div>
+            `;
+            document.getElementById('productModal').classList.add('active');
+        }
+
+        // 编辑商品
+        function editProduct(id) {
+            const product = products.find(p => p.id === id);
+            if (!product) return;
+
+            editingId = id;
+            document.getElementById('modalTitle').textContent = '编辑商品';
+            document.getElementById('productId').value = product.id;
+            document.getElementById('productName').value = product.name;
+            document.getElementById('productDesc').value = product.description;
+            document.getElementById('productPrice').value = product.price;
+            document.getElementById('productTag').value = product.tag;
+            document.getElementById('productTagColor').value = product.tagColor || '#10b981';
+            document.getElementById('productEmoji').value = product.emoji || '📦';
+            document.getElementById('productImage').value = product.image || '';
+            document.getElementById('productEnabled').checked = product.enabled !== false;
+
+            if (product.image) {
+                document.getElementById('imagePreview').innerHTML = `
+                    <img src="${product.image}" alt="${product.name}">
+                `;
+                document.getElementById('imageUpload').classList.add('has-image');
+            }
+
+            document.getElementById('productModal').classList.add('active');
+        }
+
+        // 关闭弹窗
+        function closeModal() {
+            document.getElementById('productModal').classList.remove('active');
+        }
+
+        // 保存商品
+        document.getElementById('productForm').addEventListener('submit', function(e) {
+            e.preventDefault();
+
+            const productData = {
+                id: editingId || Date.now(),
+                name: document.getElementById('productName').value,
+                description: document.getElementById('productDesc').value,
+                price: document.getElementById('productPrice').value,
+                tag: document.getElementById('productTag').value,
+                tagColor: document.getElementById('productTagColor').value,
+                emoji: document.getElementById('productEmoji').value || '📦',
+                image: document.getElementById('productImage').value,
+                enabled: document.getElementById('productEnabled').checked
+            };
+
+            if (editingId) {
+                const index = products.findIndex(p => p.id === editingId);
+                products[index] = productData;
+                showNotification('商品已更新', 'success');
+            } else {
+                products.push(productData);
+                showNotification('商品已添加', 'success');
+            }
+
+            closeModal();
+            renderProducts();
+        });
+
+        // 切换状态
+        function toggleStatus(id) {
+            const product = products.find(p => p.id === id);
+            if (product) {
+                product.enabled = !product.enabled;
+                renderProducts();
+                showNotification(`商品已${product.enabled ? '启用' : '禁用'}`, 'info');
+            }
+        }
+
+        // 删除商品
+        function deleteProduct(id) {
+            if (confirm('确定要删除这个商品吗？')) {
+                products = products.filter(p => p.id !== id);
+                renderProducts();
+                showNotification('商品已删除', 'success');
+            }
+        }
+
+        // 保存更改到 GitHub
+        async function saveChanges() {
+            showNotification('正在保存到 GitHub...', 'info');
+
+            const data = { products };
+            const content = JSON.stringify(data, null, 2);
+
+            // 创建 GitHub 文件更新
+            try {
+                // 获取当前 SHA
+                const shaResponse = await fetch('https://api.github.com/repos/watsonyuan/crossborder-showcase/contents/products.json');
+                const shaData = await shaResponse.json();
+                const sha = shaData.sha;
+
+                // 更新文件
+                const updateResponse = await fetch('https://api.github.com/repos/watsonyuan/crossborder-showcase/contents/products.json', {
+                    method: 'PUT',
+                    headers: {
+                        'Authorization': 'token ' + getGitHubToken(),
+                        'Content-Type': 'application/json',
+                    },
+                    body: JSON.stringify({
+                        message: 'Update products - ' + new Date().toISOString(),
+                        content: btoa(content),
+                        sha: sha
+                    })
+                });
+
+                if (updateResponse.ok) {
+                    showNotification('保存成功！GitHub Pages 将在 1-2 分钟后更新', 'success');
+                    localStorage.setItem('lastSaved', new Date().toLocaleString());
+                    updateLastSaved();
+                } else {
+                    throw new Error('保存失败');
+                }
+            } catch (error) {
+                console.error('保存失败:', error);
+                showNotification('保存失败，请检查 GitHub Token', 'error');
+            }
+        }
+
+        // 预览网站
+        function previewSite() {
+            window.open('https://watsonyuan.github.io/crossborder-showcase/', '_blank');
+        }
+
+        // 导出数据
+        function exportData() {
+            const data = JSON.stringify({ products }, null, 2);
+            const blob = new Blob([data], { type: 'application/json' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = 'products-export-' + new Date().toISOString().split('T')[0] + '.json';
+            a.click();
+            showNotification('数据已导出', 'success');
+        }
+
+        // 重置数据
+        function resetData() {
+            if (confirm('确定要重置所有数据吗？这将删除所有自定义商品！')) {
+                location.reload();
+            }
+        }
+
+        // 图片上传处理
+        function handleImageUpload(event) {
+            const file = event.target.files[0];
+            if (!file) return;
+
+            showNotification('正在上传图片...', 'info');
+
+            // 使用 SM.MS 免费图床
+            const formData = new FormData();
+            formData.append('smfile', file);
+
+            fetch('https://sm.ms/api/v2/upload', {
+                method: 'POST',
+                body: formData
+            })
+            .then(response => response.json())
+            .then(data => {
+                if (data.success && data.data.url) {
+                    document.getElementById('productImage').value = data.data.url;
+                    document.getElementById('imagePreview').innerHTML = `
+                        <img src="${data.data.url}" alt="上传的图片">
+                    `;
+                    document.getElementById('imageUpload').classList.add('has-image');
+                    showNotification('图片上传成功', 'success');
+                } else {
+                    throw new Error('上传失败');
+                }
+            })
+            .catch(error => {
+                console.error('上传失败:', error);
+                showNotification('图片上传失败，请重试或使用图床链接', 'error');
+            });
+        }
+
+        // 显示通知
+        function showNotification(message, type = 'info') {
+            const notification = document.createElement('div');
+            notification.className = `notification ${type}`;
+            notification.textContent = message;
+            document.body.appendChild(notification);
+
+            setTimeout(() => {
+                notification.remove();
+            }, 3000);
+        }
+
+        // 更新最后保存时间
+        function updateLastSaved() {
+            const lastSaved = localStorage.getItem('lastSaved') || '从未';
+            document.getElementById('lastSaved').textContent = lastSaved;
+        }
+
+        // 获取 GitHub Token（需要用户输入）
+        function getGitHubToken() {
+            let token = localStorage.getItem('github_token');
+            if (!token) {
+                token = prompt('请输入 GitHub Personal Access Token:\n\n获取方式：\n1. 访问 https://github.com/settings/tokens\n2. 点击 "Generate new token"\n3. 勾选 "repo" 权限\n4. 复制生成的 Token');
+                if (token) {
+                    localStorage.setItem('github_token', token);
+                }
+            }
+            return token || '';
+        }
+
+        // 启动
+        init();
+    </script>
+</body>
+</html>

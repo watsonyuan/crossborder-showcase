@@ -1,0 +1,70 @@
+{
+  "products": [
+    {
+      "id": 1,
+      "name": "智能穿戴设备",
+      "description": "欧美市场热销，支持多国语言，CE/FCC 认证",
+      "price": "¥299 起",
+      "tag": "爆款",
+      "tagColor": "#10b981",
+      "emoji": "📱",
+      "image": "",
+      "enabled": true
+    },
+    {
+      "id": 2,
+      "name": "智能家居用品",
+      "description": "物联网生态链，兼容 Alexa/Google Home",
+      "price": "¥199 起",
+      "tag": "新品",
+      "tagColor": "#f59e0b",
+      "emoji": "🏠",
+      "image": "",
+      "enabled": true
+    },
+    {
+      "id": 3,
+      "name": "时尚服饰配饰",
+      "description": "原创设计，快速反应供应链，支持小单定制",
+      "price": "¥89 起",
+      "tag": "热销",
+      "tagColor": "#ef4444",
+      "emoji": "👗",
+      "image": "",
+      "enabled": true
+    },
+    {
+      "id": 4,
+      "name": "美妆个护产品",
+      "description": "天然成分，通过 FDA/欧盟化妆品法规认证",
+      "price": "¥128 起",
+      "tag": "推荐",
+      "tagColor": "#8b5cf6",
+      "emoji": "💄",
+      "image": "",
+      "enabled": true
+    },
+    {
+      "id": 5,
+      "name": "厨房生活用具",
+      "description": "创新设计，食品级材质，亚马逊类目 Top10",
+      "price": "¥68 起",
+      "tag": "爆款",
+      "tagColor": "#10b981",
+      "emoji": "🍳",
+      "image": "",
+      "enabled": true
+    },
+    {
+      "id": 6,
+      "name": "数码娱乐配件",
+      "description": "游戏周边，RGB 灯效，兼容多平台",
+      "price": "¥159 起",
+      "tag": "新品",
+      "tagColor": "#f59e0b",
+      "emoji": "🎮",
+      "image": "",
+      "enabled": true
+    }
+  ]
+}
