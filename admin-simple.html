@@ -1,0 +1,314 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>商品管理后台 | 简版</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; background: #f5f5f5; padding: 20px; }
+        .container { max-width: 1200px; margin: 0 auto; }
+        header { background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); color: white; padding: 30px; border-radius: 12px; margin-bottom: 30px; }
+        header h1 { font-size: 28px; margin-bottom: 10px; }
+        .toolbar { background: white; padding: 20px; border-radius: 12px; margin-bottom: 20px; display: flex; gap: 15px; flex-wrap: wrap; }
+        .btn { padding: 12px 24px; border: none; border-radius: 8px; font-size: 14px; font-weight: 600; cursor: pointer; }
+        .btn-primary { background: #667eea; color: white; }
+        .btn-success { background: #10b981; color: white; }
+        .btn-danger { background: #ef4444; color: white; }
+        .product-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(350px, 1fr)); gap: 20px; }
+        .product-card { background: white; border-radius: 12px; padding: 25px; box-shadow: 0 2px 8px rgba(0,0,0,0.08); }
+        .product-emoji { font-size: 48px; margin-bottom: 15px; }
+        .product-name { font-size: 20px; font-weight: 600; margin-bottom: 10px; }
+        .product-desc { color: #6b7280; font-size: 14px; margin-bottom: 15px; }
+        .product-meta { display: flex; justify-content: space-between; align-items: center; margin-bottom: 15px; }
+        .product-tag { padding: 5px 12px; border-radius: 20px; font-size: 12px; color: white; }
+        .product-price { font-size: 18px; font-weight: bold; color: #667eea; }
+        .product-actions { display: flex; gap: 10px; }
+        .product-actions .btn { flex: 1; padding: 8px 12px; font-size: 13px; }
+        .modal { display: none; position: fixed; top: 0; left: 0; right: 0; bottom: 0; background: rgba(0,0,0,0.5); z-index: 1000; align-items: center; justify-content: center; }
+        .modal.active { display: flex; }
+        .modal-content { background: white; border-radius: 12px; padding: 30px; max-width: 600px; width: 90%; max-height: 90vh; overflow-y: auto; }
+        .modal-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 25px; }
+        .close-btn { background: none; border: none; font-size: 28px; cursor: pointer; }
+        .form-group { margin-bottom: 20px; }
+        .form-group label { display: block; font-weight: 600; margin-bottom: 8px; }
+        .form-group input, .form-group textarea { width: 100%; padding: 12px; border: 1px solid #d1d5db; border-radius: 8px; font-size: 15px; }
+        .form-row { display: grid; grid-template-columns: 1fr 1fr; gap: 15px; }
+        .notification { position: fixed; top: 20px; right: 20px; padding: 15px 25px; border-radius: 8px; color: white; z-index: 2000; }
+        .notification.success { background: #10b981; }
+        .notification.error { background: #ef4444; }
+        .notification.info { background: #667eea; }
+        .help-box { background: #fef3c7; border-left: 4px solid #f59e0b; padding: 15px; margin-bottom: 20px; border-radius: 8px; }
+        .help-box h3 { color: #92400e; margin-bottom: 10px; }
+        .help-box ul { margin-left: 20px; color: #78350f; }
+        .help-box li { margin-bottom: 5px; }
+        .code-box { background: #1f2937; color: #10b981; padding: 15px; border-radius: 8px; font-family: monospace; font-size: 13px; overflow-x: auto; margin: 10px 0; }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <header>
+            <h1>🛍️ 商品管理后台（简版）</h1>
+            <p>编辑商品数据 → 复制 JSON → 手动更新 GitHub</p>
+        </header>
+
+        <div class="help-box">
+            <h3>📝 使用说明</h3>
+            <ul>
+                <li>在下方编辑商品信息</li>
+                <li>点击"生成 JSON"按钮</li>
+                <li>复制生成的 JSON 代码</li>
+                <li>到 GitHub 仓库替换 products.json 内容</li>
+                <li>等待 1-2 分钟，前台自动更新</li>
+            </ul>
+        </div>
+
+        <div class="toolbar">
+            <button class="btn btn-primary" onclick="openAddModal()">+ 添加商品</button>
+            <button class="btn btn-success" onclick="generateJSON()">📋 生成 JSON</button>
+            <button class="btn btn-primary" onclick="downloadJSON()">💾 下载文件</button>
+            <button class="btn btn-danger" onclick="resetData()">🔄 重置数据</button>
+        </div>
+
+        <div id="productGrid" class="product-grid"></div>
+    </div>
+
+    <!-- 编辑弹窗 -->
+    <div id="productModal" class="modal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h2 id="modalTitle">编辑商品</h2>
+                <button class="close-btn" onclick="closeModal()">&times;</button>
+            </div>
+            <form id="productForm">
+                <input type="hidden" id="productId">
+                <div class="form-group">
+                    <label>商品名称 *</label>
+                    <input type="text" id="productName" required>
+                </div>
+                <div class="form-group">
+                    <label>商品描述 *</label>
+                    <textarea id="productDesc" required rows="3"></textarea>
+                </div>
+                <div class="form-row">
+                    <div class="form-group">
+                        <label>价格 *</label>
+                        <input type="text" id="productPrice" required>
+                    </div>
+                    <div class="form-group">
+                        <label>标签 *</label>
+                        <input type="text" id="productTag" required>
+                    </div>
+                </div>
+                <div class="form-row">
+                    <div class="form-group">
+                        <label>标签颜色</label>
+                        <input type="color" id="productTagColor" value="#10b981">
+                    </div>
+                    <div class="form-group">
+                        <label>Emoji</label>
+                        <input type="text" id="productEmoji" value="📦">
+                    </div>
+                </div>
+                <div class="form-group">
+                    <label>商品图片链接</label>
+                    <input type="text" id="productImage" placeholder="https://...">
+                    <p style="font-size:13px;color:#6b7280;margin-top:5px;">💡 使用 <a href="https://sm.ms/" target="_blank">SM.MS</a> 免费图床</p>
+                </div>
+                <div style="display:flex;gap:10px;margin-top:25px;">
+                    <button type="submit" class="btn btn-primary" style="flex:1">保存</button>
+                    <button type="button" class="btn btn-secondary" onclick="closeModal()">取消</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- JSON 输出弹窗 -->
+    <div id="jsonModal" class="modal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h2>📋 复制 JSON 代码</h2>
+                <button class="close-btn" onclick="document.getElementById('jsonModal').classList.remove('active')">&times;</button>
+            </div>
+            <div class="help-box">
+                <h3>下一步操作：</h3>
+                <ol style="margin-left:20px;color:#78350f;">
+                    <li>点击下方"复制"按钮</li>
+                    <li>访问 <a href="https://github.com/watsonyuan/crossborder-showcase/blob/main/products.json" target="_blank">GitHub products.json</a></li>
+                    <li>点击右上角编辑按钮（✏️）</li>
+                    <li>粘贴替换全部内容</li>
+                    <li>点击"Commit changes"保存</li>
+                </ol>
+            </div>
+            <div class="code-box" id="jsonOutput"></div>
+            <button class="btn btn-primary" onclick="copyJSON()" style="width:100%;margin-top:15px;">📋 复制 JSON</button>
+        </div>
+    </div>
+
+    <script>
+        let products = [];
+
+        // 初始化
+        async function init() {
+            await loadProducts();
+            renderProducts();
+        }
+
+        // 加载商品数据
+        async function loadProducts() {
+            try {
+                const response = await fetch('products.json?t=' + Date.now());
+                const data = await response.json();
+                products = data.products || [];
+            } catch (error) {
+                console.error('加载失败:', error);
+                showNotification('加载失败，使用默认数据', 'error');
+                products = getDefaultProducts();
+            }
+        }
+
+        // 渲染商品列表
+        function renderProducts() {
+            const grid = document.getElementById('productGrid');
+            grid.innerHTML = products.map(p => `
+                <div class="product-card">
+                    <div class="product-emoji">${p.emoji || '📦'}</div>
+                    <div class="product-name">${p.name}</div>
+                    <div class="product-desc">${p.description}</div>
+                    <div class="product-meta">
+                        <span class="product-tag" style="background:${p.tagColor}">${p.tag}</span>
+                        <span class="product-price">${p.price}</span>
+                    </div>
+                    <div class="product-actions">
+                        <button class="btn btn-primary" onclick="editProduct(${p.id})">编辑</button>
+                        <button class="btn btn-danger" onclick="deleteProduct(${p.id})">删除</button>
+                    </div>
+                </div>
+            `).join('');
+        }
+
+        // 打开添加弹窗
+        function openAddModal() {
+            document.getElementById('modalTitle').textContent = '添加商品';
+            document.getElementById('productForm').reset();
+            document.getElementById('productId').value = '';
+            document.getElementById('productTagColor').value = '#10b981';
+            document.getElementById('productModal').classList.add('active');
+        }
+
+        // 编辑商品
+        function editProduct(id) {
+            const p = products.find(x => x.id === id);
+            if (!p) return;
+            document.getElementById('modalTitle').textContent = '编辑商品';
+            document.getElementById('productId').value = p.id;
+            document.getElementById('productName').value = p.name;
+            document.getElementById('productDesc').value = p.description;
+            document.getElementById('productPrice').value = p.price;
+            document.getElementById('productTag').value = p.tag;
+            document.getElementById('productTagColor').value = p.tagColor || '#10b981';
+            document.getElementById('productEmoji').value = p.emoji || '📦';
+            document.getElementById('productImage').value = p.image || '';
+            document.getElementById('productModal').classList.add('active');
+        }
+
+        // 关闭弹窗
+        function closeModal() {
+            document.getElementById('productModal').classList.remove('active');
+        }
+
+        // 保存商品
+        document.getElementById('productForm').addEventListener('submit', function(e) {
+            e.preventDefault();
+            const data = {
+                id: document.getElementById('productId').value || Date.now(),
+                name: document.getElementById('productName').value,
+                description: document.getElementById('productDesc').value,
+                price: document.getElementById('productPrice').value,
+                tag: document.getElementById('productTag').value,
+                tagColor: document.getElementById('productTagColor').value,
+                emoji: document.getElementById('productEmoji').value || '📦',
+                image: document.getElementById('productImage').value,
+                enabled: true
+            };
+            if (data.id) {
+                const idx = products.findIndex(x => x.id == data.id);
+                products[idx] = data;
+            } else {
+                products.push(data);
+            }
+            closeModal();
+            renderProducts();
+            showNotification('已保存（需生成 JSON 并更新 GitHub）', 'info');
+        });
+
+        // 删除商品
+        function deleteProduct(id) {
+            if (confirm('确定删除？')) {
+                products = products.filter(p => p.id !== id);
+                renderProducts();
+                showNotification('已删除（需生成 JSON 并更新 GitHub）', 'info');
+            }
+        }
+
+        // 生成 JSON
+        function generateJSON() {
+            const json = JSON.stringify({ products }, null, 2);
+            document.getElementById('jsonOutput').textContent = json;
+            document.getElementById('jsonModal').classList.add('active');
+        }
+
+        // 复制 JSON
+        function copyJSON() {
+            const text = document.getElementById('jsonOutput').textContent;
+            navigator.clipboard.writeText(text).then(() => {
+                showNotification('已复制到剪贴板', 'success');
+            });
+        }
+
+        // 下载 JSON 文件
+        function downloadJSON() {
+            const json = JSON.stringify({ products }, null, 2);
+            const blob = new Blob([json], { type: 'application/json' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = 'products.json';
+            a.click();
+            showNotification('已下载 products.json', 'success');
+        }
+
+        // 重置数据
+        function resetData() {
+            if (confirm('确定重置为默认数据？')) {
+                products = getDefaultProducts();
+                renderProducts();
+                showNotification('已重置', 'success');
+            }
+        }
+
+        // 默认数据
+        function getDefaultProducts() {
+            return [
+                { id: 1, name: "智能穿戴设备", description: "欧美市场热销，支持多国语言，CE/FCC 认证", price: "¥299 起", tag: "爆款", tagColor: "#10b981", emoji: "📱", image: "", enabled: true },
+                { id: 2, name: "智能家居用品", description: "物联网生态链，兼容 Alexa/Google Home", price: "¥199 起", tag: "新品", tagColor: "#f59e0b", emoji: "🏠", image: "", enabled: true },
+                { id: 3, name: "时尚服饰配饰", description: "原创设计，快速反应供应链，支持小单定制", price: "¥89 起", tag: "热销", tagColor: "#ef4444", emoji: "👗", image: "", enabled: true },
+                { id: 4, name: "美妆个护产品", description: "天然成分，通过 FDA/欧盟化妆品法规认证", price: "¥128 起", tag: "推荐", tagColor: "#8b5cf6", emoji: "💄", image: "", enabled: true },
+                { id: 5, name: "厨房生活用具", description: "创新设计，食品级材质，亚马逊类目 Top10", price: "¥68 起", tag: "爆款", tagColor: "#10b981", emoji: "🍳", image: "", enabled: true },
+                { id: 6, name: "数码娱乐配件", description: "游戏周边，RGB 灯效，兼容多平台", price: "¥159 起", tag: "新品", tagColor: "#f59e0b", emoji: "🎮", image: "", enabled: true }
+            ];
+        }
+
+        // 显示通知
+        function showNotification(message, type) {
+            const div = document.createElement('div');
+            div.className = `notification ${type}`;
+            div.textContent = message;
+            document.body.appendChild(div);
+            setTimeout(() => div.remove(), 3000);
+        }
+
+        init();
+    </script>
+</body>
+</html>
